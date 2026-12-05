@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ewp Creator Tools — @ewp_traveler 用・ブラウザ内のみ</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;max-width:760px;margin:0 auto;padding:24px 16px 64px;color:#1c1c1c;background:#faf9f6;line-height:1.6}
+  h1{font-size:22px;margin:0 0 4px} h2{font-size:17px;margin:28px 0 8px;border-bottom:1px solid #ddd;padding-bottom:4px}
+  p.small{color:#666;font-size:13px} textarea,input{width:100%;box-sizing:border-box;padding:10px;font-size:15px;border:1px solid #ccc;border-radius:8px;background:#fff}
+  textarea{min-height:76px} button{padding:9px 16px;font-size:15px;border:0;border-radius:8px;background:#1c1c1c;color:#fff;cursor:pointer;margin-top:8px}
+  .out{margin-top:10px;padding:12px;border-radius:8px;background:#fff;border:1px solid #ddd;white-space:pre-wrap}
+  .ok{color:#0a6b2e;font-weight:700} .warn{color:#9a6200;font-weight:700} .bad{color:#b3261e;font-weight:700}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  label{font-size:13px;color:#555;display:block;margin:10px 0 4px}
+  video{max-width:100%;border-radius:8px;margin-top:10px} canvas{max-width:100%;border-radius:8px;margin-top:10px;border:1px solid #ddd}
+  .tabs{margin:16px 0}.tabs button{background:#eee;color:#333;margin-right:6px}
+</style>
+</head>
+<body>
+<h1>ewp Creator Tools</h1>
+<p class="small">@ewp_traveler 用。Jellykit と同じ型：登録なし・アップロードなし・このブラウザ内だけで動く。ファイルはどこにも送られません。ダブルクリックで開くだけで使えます。</p>
+
+<h2>1. キャプション判定 — @ewp_traveler の勝ち型</h2>
+<label for="cap">英語キャプションを貼る</label>
+<textarea id="cap" placeholder="例：When the leaves fall like snow.">When the leaves fall like snow.</textarea>
+<button onclick="checkCap()">判定する</button>
+<div class="out" id="capOut">—</div>
+
+<h2>2. 保存率チェッカー — 保存 ÷ いいね</h2>
+<div class="row">
+  <div><label for="likes">いいね数</label><input id="likes" type="number" value="57950"></div>
+  <div><label for="saves">保存数</label><input id="saves" type="number" value="31000"></div>
+</div>
+<button onclick="checkSave()">計算する</button>
+<div class="out" id="saveOut">—</div>
+
+<h2>3. 動画の冒頭チェック — 1秒目の絵と向き</h2>
+<p class="small">動画ファイルを選ぶと、長さ・サイズ・向きと 1 秒目の静止画をこの場で出します。再エンコードはしません（画質は落ちません）。</p>
+<input id="vid" type="file" accept="video/*">
+<video id="v" controls muted playsinline style="display:none"></video>
+<canvas id="cv" style="display:none"></canvas>
+<div class="out" id="vidOut">— ファイル未選択 —</div>
+<label><input type="checkbox" id="water" style="width:auto"> 1秒目の画面に水（海・雨・川・湖）がある</label>
+<label><input type="checkbox" id="peak" style="width:auto"> 一番強い絵が最後に来る（山場を最後に置く型）</label>
+<button onclick="checkVid()">この2点で判定する</button>
+<div class="out" id="vidVerdict">—</div>
+
+<h2>4. ハッシュタグ整形 — 重複除去・#付け・数え</h2>
+<label for="tags">ハッシュタグを貼る（スペース・改行・カンマ区切り）</label>
+<textarea id="tags" placeholder="例：sunset sea travel sunset">#sunset sea travel sunset</textarea>
+<label><input type="checkbox" id="camel" style="width:auto"> CamelCaseにする（例：#GoldenHour）</label>
+<button onclick="checkTags()">整形する</button>
+<div class="out" id="tagOut">—</div>
+
+<h2>5. 伸び率チェッカー — 遅れて配られる型か</h2>
+<p class="small">初日と現在の数字を入れると倍率を出します。2〜3日目に2倍以上へ跳ねるのが @ewp_traveler の遅れて配られる型です。</p>
+<div class="row">
+  <div><label for="p1">初日の再生数</label><input id="p1" type="number" value="4791"></div>
+  <div><label for="p2">現在の再生数</label><input id="p2" type="number" value="64635"></div>
+</div>
+<div class="row">
+  <div><label for="l1">初日のいいね数</label><input id="l1" type="number" value="318"></div>
+  <div><label for="l2">現在のいいね数</label><input id="l2" type="number" value="479"></div>
+</div>
+<button onclick="checkGrowth()">倍率を出す</button>
+<div class="out" id="growthOut">—</div>
+
+<h2>6. 投稿時刻チェッカー — 21:00〜22:05 JST の実績帯</h2>
+<label for="ptime">投稿予定の時刻（JST）</label>
+<input id="ptime" type="time" value="21:00">
+<button onclick="checkTime()">判定する</button>
+<div class="out" id="timeOut">—</div>
+
+<h2>7. note値上げ日計算 — 公開日＋14日</h2>
+<p class="small">ローンチ価格1,980円は14日間。公開日を入れると値上げ日（通常価格2,980円に戻る日）を出します。原稿は12月19日版まで用意済みです。</p>
+<label for="pubdate">公開予定日</label>
+<input id="pubdate" type="date" value="2026-12-05">
+<button onclick="checkNoteDate()">値上げ日を出す</button>
+<div class="out" id="noteOut">—</div>
+
+<script>
+const BANNED=[["worth the wait","worth the wait"],["worth every second","worth every second"],["this is why","this is why"],["hits different","hits different"],["unreal","unreal"],["fairytale","fairytale"],["magic","magic"],["movie","movie"],["maybe this is what","Maybe this is what"],["somewhere","Somewhere"]];
+function checkCap(){
+  const t=document.getElementById('cap').value.trim();
+  const words=t?t.split(/\s+/).length:0;
+  const lines=[];
+  lines.push("語数："+words+"語"+(words<=10?" — 10語以内、勝ち帯 ✅":words<=12?" — やや長い。短い側が既定":" — 長い。核だけに絞る"));
+  const found=BANNED.filter(([k])=>t.toLowerCase().includes(k)).map(([,v])=>v);
+  lines.push(found.length?("避ける表現あり："+found.join(" / ")+" ❌"):("避ける表現なし ✅"));
+  lines.push(t.includes("?")?("「?」あり — 原文に疑問符がなければピリオドにするのが既定 ⚠️"):("「?」なし ✅"));
+  lines.push(t.endsWith(".")?"ピリオドで終わる ✅":"ピリオドで終わらない — 呟きとして読ませるなら「.」で締める");
+  document.getElementById('capOut').textContent=lines.join("\n");
+}
+function checkSave(){
+  const l=+document.getElementById('likes').value, s=+document.getElementById('saves').value;
+  const out=document.getElementById('saveOut');
+  if(!l||s<0){out.textContent="いいね数と保存数を入れてください。";return;}
+  const r=s/l;
+  let v=r>=0.30?"0.30超え — 「映像が強い」の確定シグナル ✅":r>=0.14?"0.14〜0.30 — 夜景・孤独感系なら相場内。雰囲気の一致度で判定":"0.14未満 — 保存が弱い。リーチ頼みの伸びに注意";
+  out.textContent="保存率："+r.toFixed(3)+"（保存 "+s.toLocaleString()+" ÷ いいね "+l.toLocaleString()+"）\n"+v;
+}
+const vid=document.getElementById('vid'), v=document.getElementById('v'), cv=document.getElementById('cv');
+vid.addEventListener('change',()=>{
+  const f=vid.files[0]; if(!f) return;
+  v.src=URL.createObjectURL(f); v.style.display='block'; v.currentTime=0;
+  v.onloadedmetadata=()=>{
+    const orient=v.videoWidth>v.videoHeight?"横動画":"縦動画";
+    document.getElementById('vidOut').textContent=
+      "長さ："+v.duration.toFixed(1)+"秒\nサイズ："+v.videoWidth+" × "+v.videoHeight+"（"+orient+"）\nThreads：基本は横。Instagram：横・縦どちらも可。";
+    v.currentTime=Math.min(1,v.duration/2);
+  };
+  v.onseeked=()=>{
+    cv.width=v.videoWidth; cv.height=v.videoHeight;
+    cv.getContext('2d').drawImage(v,0,0);
+    cv.style.display='block';
+  };
+});
+function checkVid(){
+  const w=document.getElementById('water').checked, p=document.getElementById('peak').checked;
+  const lines=[];
+  lines.push(w?"水あり：画面に水があると自アカウントではいいね中央値が約1.7倍の実測 ✅":"水なし：水系と比べると伸びにくい傾向（実測：水系中央値3,456 vs 非水系1,982）");
+  lines.push(p?"締め：山場が最後 — 勝ち型 ✅":"締め：一番強い絵が最初に来る型 — Threads向け。IGの締めには弱い ⚠️");
+  lines.push((w&&p)?"判定：試す価値あり — 強い在庫として扱える":(w||p)?"判定：どちらか一方だけ。投稿は在庫の強さで決める":"判定：この2点だけでは弱い。無理に枠を埋めない");
+  document.getElementById('vidVerdict').textContent=lines.join("\n");
+}
+function checkTags(){
+  const raw=document.getElementById('tags').value;
+  const camel=document.getElementById('camel').checked;
+  const parts=raw.split(/[\s,、]+/).map(s=>s.replace(/^#+/,"")).filter(Boolean);
+  const seen=new Set(), out=[];
+  for(const p of parts){
+    const key=p.toLowerCase();
+    if(seen.has(key)) continue; seen.add(key);
+    let t=p;
+    if(camel) t=t.charAt(0).toUpperCase()+t.slice(1);
+    out.push("#"+t);
+  }
+  document.getElementById('tagOut').textContent=
+    out.join(" ")+"\n"+out.length+"件（重複 "+(parts.length-out.length)+"件を除去）";
+}
+function checkGrowth(){
+  const p1=+document.getElementById('p1').value, p2=+document.getElementById('p2').value;
+  const l1=+document.getElementById('l1').value, l2=+document.getElementById('l2').value;
+  const out=document.getElementById('growthOut');
+  if(!p1||!p2){out.textContent="初日と現在の再生数を入れてください。";return;}
+  const pm=p2/p1, lm=l1?l2/l1:0;
+  const lines=[];
+  lines.push("再生："+p1.toLocaleString()+" → "+p2.toLocaleString()+"（約"+pm.toFixed(1)+"倍）");
+  if(l1) lines.push("いいね："+l1.toLocaleString()+" → "+l2.toLocaleString()+"（約"+lm.toFixed(1)+"倍）");
+  lines.push(pm>=2?"2倍以上 — 遅れて大きく配られる型。IG回しの根拠になる ✅":pm>=1.3?"1.3倍以上 — まだ伸びている途中。もう1日待って見る":"1.3倍未満 — 頭打ちの形。IG回しの材料にはならない");
+  out.textContent=lines.join("\n");
+}
+function checkTime(){
+  const t=document.getElementById('ptime').value;
+  const out=document.getElementById('timeOut');
+  if(!t){out.textContent="時刻を入れてください。";return;}
+  const [h,m]=t.split(":").map(Number);
+  const mins=h*60+m;
+  const ok=mins>=21*60&&mins<=22*60+5;
+  out.textContent=t+" JST — "+(ok?"実績集中帯 21:00〜22:05 の中 ✅":"実績集中帯 21:00〜22:05 の外。Threadsは22:00予約、IGは21:00枠が既定");
+}
+function checkNoteDate(){
+  const d=document.getElementById('pubdate').value;
+  const out=document.getElementById('noteOut');
+  if(!d){out.textContent="公開予定日を入れてください。";return;}
+  const [y,mo,da]=d.split("-").map(Number);
+  const pub=new Date(Date.UTC(y,mo-1,da));
+  const rise=new Date(pub.getTime()+14*24*60*60*1000);
+  const fmt=x=>x.getUTCFullYear()+"年"+(x.getUTCMonth()+1)+"月"+x.getUTCDate()+"日";
+  const mmdd=String(rise.getUTCMonth()+1).padStart(2,"0")+String(rise.getUTCDate()).padStart(2,"0");
+  const file="manuscript-publish-ready-"+mmdd+".md";
+  out.textContent="公開日："+fmt(pub)+"\n値上げ日："+fmt(rise)+"（14日後、通常価格2,980円に）\n対応する原稿："+file+"（12月19日版まで用意済み）";
+}
+checkCap(); checkSave();
+</script>
+</body>
+</html>
